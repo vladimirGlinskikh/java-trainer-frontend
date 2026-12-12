@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { fetchLesson } from "../api";
+import { ExerciseCard } from "../components/Tasks";
+import { MarkdownView } from "../components/MarkdownView";
+import { Rail } from "../components/Rail";
+import { useStore } from "../store";
+import type { Lesson } from "../types";
+
+export function LessonPage() {
+  const { id = "" } = useParams();
+  const { markSolved } = useStore();
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLesson(null);
+    setError(null);
+    fetchLesson(id)
+      .then((next) => {
+        if (!cancelled) {
+          setLesson(next);
+        }
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) {
+          setError(reason instanceof Error ? reason.message : "Урок не загрузился");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  return (
+    <div className="container-fluid px-3 px-lg-4 py-4">
+      <div className="row g-4">
+        <div className="col-lg-3 col-xl-2">
+          <Rail currentId={id} />
+        </div>
+        <div className="col-lg-9 col-xl-10">
+          {error && <div className="alert alert-danger">{error}</div>}
+          {!error && !lesson && (
+            <div className="d-flex align-items-center gap-2 text-secondary">
+              <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
+              Открываем урок…
+            </div>
+          )}
+          {lesson && (
+            <article>
+              <p className="text-primary text-uppercase fw-semibold small mb-2">{lesson.moduleTitle}</p>
+              <h1 className="display-6 fw-bold mb-3">{lesson.title}</h1>
+              <div className="mb-4">
+                <MarkdownView text={lesson.theory} />
+              </div>
+              <div className="d-grid gap-3">
+                {lesson.exercises.map((exercise, index) => (
+                  <ExerciseCard
+                    key={exercise.id}
+                    exercise={exercise}
+                    index={index + 1}
+                    onSolved={markSolved}
+                  />
+                ))}
+              </div>
+              <nav className="d-flex justify-content-between gap-3 mt-4">
+                {lesson.previousLessonId ? (
+                  <Link className="btn btn-outline-primary" to={`/lessons/${lesson.previousLessonId}`}>
+                    Предыдущий урок
+                  </Link>
+                ) : (
+                  <span />
+                )}
+                {lesson.nextLessonId ? (
+                  <Link className="btn btn-primary" to={`/lessons/${lesson.nextLessonId}`}>
+                    Следующий урок
+                  </Link>
+                ) : (
+                  <Link className="btn btn-outline-secondary" to="/">
+                    К содержанию
+                  </Link>
+                )}
+              </nav>
+            </article>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
