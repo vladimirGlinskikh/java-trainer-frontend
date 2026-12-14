@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchLesson } from "../api";
 import { ExerciseCard } from "../components/Tasks";
@@ -12,6 +12,10 @@ export function LessonPage() {
   const { markSolved } = useStore();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [id, lesson]);
 
   useEffect(() => {
     let cancelled = false;
