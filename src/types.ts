@@ -31,13 +31,35 @@ export type Module = {
   lessons: LessonLink[];
 };
 
-export type Course = {
+export type CourseCard = {
+  id: string;
   title: string;
+  summary: string;
+  level: string;
+  accent: string;
+  follows?: string;
+  startLabel?: string;
+  moduleCount: number;
+  lessonCount: number;
+  exerciseCount: number;
+  exerciseIds: string[];
+};
+
+export type Course = {
+  id: string;
+  title: string;
+  summary: string;
+  level: string;
+  accent: string;
+  follows?: string;
+  startLabel?: string;
   modules: Module[];
 };
 
 export type Lesson = {
   id: string;
+  courseId: string;
+  courseTitle: string;
   moduleId: string;
   moduleTitle: string;
   title: string;

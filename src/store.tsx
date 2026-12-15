@@ -1,36 +1,45 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { fetchCourse, fetchProgress, resetProgress } from "./api";
-import type { Course } from "./types";
+import { fetchCatalog, fetchCourse, fetchProgress, resetCourseProgress } from "./api";
+import type { Course, CourseCard } from "./types";
 
 type Store = {
-  course: Course | null;
+  catalog: CourseCard[] | null;
+  outlines: Record<string, Course>;
   solved: Set<string>;
   error: string | null;
+  focusCourseId: string | null;
+  setFocusCourseId: (courseId: string | null) => void;
+  loadCourse: (courseId: string) => Promise<void>;
   markSolved: (exerciseId: string) => void;
-  reset: () => Promise<void>;
+  resetCourse: (courseId: string) => Promise<void>;
 };
 
 const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [course, setCourse] = useState<Course | null>(null);
+  const [catalog, setCatalog] = useState<CourseCard[] | null>(null);
+  const [outlines, setOutlines] = useState<Record<string, Course>>({});
   const [solved, setSolved] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [focusCourseId, setFocusCourseId] = useState<string | null>(null);
+  const pending = useRef(new Map<string, Promise<void>>());
+  const outlinesRef = useRef(outlines);
+  outlinesRef.current = outlines;
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchCourse(), fetchProgress()])
-      .then(([nextCourse, progress]) => {
+    Promise.all([fetchCatalog(), fetchProgress()])
+      .then(([nextCatalog, progress]) => {
         if (cancelled) {
           return;
         }
-        setCourse(nextCourse);
+        setCatalog(nextCatalog);
         setSolved(new Set(progress.entries.filter((entry) => entry.solved).map((entry) => entry.exerciseId)));
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : "Не удалось загрузить курс");
+          setError(reason instanceof Error ? reason.message : "Не удалось загрузить курсы");
         }
       });
     return () => {
@@ -40,9 +49,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Store>(
     () => ({
-      course,
+      catalog,
+      outlines,
       solved,
       error,
+      focusCourseId,
+      setFocusCourseId,
+      loadCourse(courseId) {
+        if (outlinesRef.current[courseId]) {
+          return Promise.resolve();
+        }
+        const existing = pending.current.get(courseId);
+        if (existing) {
+          return existing;
+        }
+        const task = fetchCourse(courseId)
+          .then((course) => {
+            setOutlines((current) => ({ ...current, [course.id]: course }));
+          })
+          .finally(() => {
+            pending.current.delete(courseId);
+          });
+        pending.current.set(courseId, task);
+        return task;
+      },
       markSolved(exerciseId) {
         setSolved((current) => {
           if (current.has(exerciseId)) {
@@ -53,12 +83,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return next;
         });
       },
-      async reset() {
-        await resetProgress();
-        setSolved(new Set());
+      async resetCourse(courseId) {
+        await resetCourseProgress(courseId);
+        const ids = new Set<string>();
+        const card = catalog?.find((item) => item.id === courseId);
+        card?.exerciseIds.forEach((id) => ids.add(id));
+        outlinesRef.current[courseId]?.modules.forEach((module) => {
+          module.lessons.forEach((lesson) => lesson.exerciseIds.forEach((id) => ids.add(id)));
+        });
+        setSolved((current) => {
+          const next = new Set(current);
+          ids.forEach((id) => next.delete(id));
+          return next;
+        });
       },
     }),
-    [course, solved, error],
+    [catalog, outlines, solved, error, focusCourseId],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -76,14 +116,28 @@ export function lessonSolved(exerciseIds: string[], solved: Set<string>): boolea
   return exerciseIds.length > 0 && exerciseIds.every((id) => solved.has(id));
 }
 
+export function countIds(exerciseIds: string[], solved: Set<string>): { done: number; total: number } {
+  const done = exerciseIds.filter((id) => solved.has(id)).length;
+  return { done, total: exerciseIds.length };
+}
+
 export function countProgress(course: Course, solved: Set<string>): { done: number; total: number } {
-  let total = 0;
-  let done = 0;
+  const ids: string[] = [];
   for (const module of course.modules) {
     for (const lesson of module.lessons) {
-      total += lesson.exerciseIds.length;
-      done += lesson.exerciseIds.filter((id) => solved.has(id)).length;
+      ids.push(...lesson.exerciseIds);
     }
   }
-  return { done, total };
+  return countIds(ids, solved);
+}
+
+export function courseByLesson(outlines: Record<string, Course>, lessonId: string): Course | null {
+  for (const course of Object.values(outlines)) {
+    for (const module of course.modules) {
+      if (module.lessons.some((lesson) => lesson.id === lessonId)) {
+        return course;
+      }
+    }
+  }
+  return null;
 }

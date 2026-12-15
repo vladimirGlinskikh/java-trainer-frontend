@@ -1,11 +1,19 @@
 import { Link, Route, Routes } from "react-router-dom";
+import { CatalogPage } from "./pages/CatalogPage";
 import { CoursePage } from "./pages/CoursePage";
 import { LessonPage } from "./pages/LessonPage";
-import { countProgress, useStore } from "./store";
+import { countIds, countProgress, useStore } from "./store";
 
 export function App() {
-  const { course, solved } = useStore();
-  const progress = course ? countProgress(course, solved) : null;
+  const { catalog, outlines, solved, focusCourseId } = useStore();
+  const card = catalog?.find((course) => course.id === focusCourseId) ?? null;
+  const outline = focusCourseId ? outlines[focusCourseId] : null;
+  const progress = card
+    ? countIds(card.exerciseIds, solved)
+    : outline
+      ? countProgress(outline, solved)
+      : null;
+  const title = card?.title ?? outline?.title;
   const percent = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
 
   return (
@@ -15,7 +23,7 @@ export function App() {
           <Link to="/" className="navbar-brand fw-semibold mb-0">
             Тренажёр Java
           </Link>
-          <span className="navbar-text d-none d-md-inline mx-2">{course?.title ?? "С нуля до ООП"}</span>
+          {title && <span className="navbar-text d-none d-md-inline mx-2">{title}</span>}
           {progress && (
             <div className="ms-auto d-flex align-items-center gap-2">
               <div className="progress" style={{ width: 120, height: 8 }} aria-hidden="true">
@@ -30,9 +38,10 @@ export function App() {
       </nav>
       <main className="pb-5">
         <Routes>
-          <Route path="/" element={<CoursePage />} />
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/courses/:courseId" element={<CoursePage />} />
           <Route path="/lessons/:id" element={<LessonPage />} />
-          <Route path="*" element={<CoursePage />} />
+          <Route path="*" element={<CatalogPage />} />
         </Routes>
       </main>
     </>

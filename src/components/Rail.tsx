@@ -15,8 +15,9 @@ export function SolvedMark({ done }: { done: boolean }) {
   );
 }
 
-export function Rail({ currentId }: { currentId?: string }) {
-  const { course, solved } = useStore();
+export function Rail({ currentId, courseId }: { currentId?: string; courseId?: string }) {
+  const { outlines, solved } = useStore();
+  const course = courseId ? outlines[courseId] : undefined;
   if (!course) {
     return null;
   }

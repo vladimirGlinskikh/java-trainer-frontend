@@ -1,5 +1,5 @@
 import { learnerId } from "./learner";
-import type { Course, Lesson, Progress, SubmitResult } from "./types";
+import type { Course, CourseCard, Lesson, Progress, SubmitResult } from "./types";
 
 async function message(response: Response): Promise<string> {
   try {
@@ -27,8 +27,12 @@ function headers(): HeadersInit {
   };
 }
 
-export function fetchCourse(): Promise<Course> {
-  return fetch("/api/course").then((response) => read<Course>(response));
+export function fetchCatalog(): Promise<CourseCard[]> {
+  return fetch("/api/courses", { headers: headers() }).then((response) => read<CourseCard[]>(response));
+}
+
+export function fetchCourse(id: string): Promise<Course> {
+  return fetch(`/api/courses/${id}`, { headers: headers() }).then((response) => read<Course>(response));
 }
 
 export function fetchLesson(id: string): Promise<Lesson> {
@@ -47,8 +51,8 @@ export function submitAnswer(exerciseId: string, answer: unknown): Promise<Submi
   }).then((response) => read<SubmitResult>(response));
 }
 
-export async function resetProgress(): Promise<void> {
-  const response = await fetch("/api/progress", { method: "DELETE", headers: headers() });
+export async function resetCourseProgress(courseId: string): Promise<void> {
+  const response = await fetch(`/api/courses/${courseId}/progress`, { method: "DELETE", headers: headers() });
   if (!response.ok) {
     throw new Error(await message(response));
   }

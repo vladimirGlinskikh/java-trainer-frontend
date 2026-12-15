@@ -9,7 +9,7 @@ import type { Lesson } from "../types";
 
 export function LessonPage() {
   const { id = "" } = useParams();
-  const { markSolved } = useStore();
+  const { markSolved, loadCourse, setFocusCourseId } = useStore();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,11 +37,19 @@ export function LessonPage() {
     };
   }, [id]);
 
+  useEffect(() => {
+    if (!lesson) {
+      return;
+    }
+    setFocusCourseId(lesson.courseId);
+    void loadCourse(lesson.courseId);
+  }, [lesson, loadCourse, setFocusCourseId]);
+
   return (
     <div className="container-fluid px-3 px-lg-4 py-4">
       <div className="row g-4">
         <div className="col-lg-3 col-xl-2">
-          <Rail currentId={id} />
+          <Rail currentId={id} courseId={lesson?.courseId} />
         </div>
         <div className="col-lg-9 col-xl-10">
           {error && <div className="alert alert-danger">{error}</div>}
@@ -53,7 +61,12 @@ export function LessonPage() {
           )}
           {lesson && (
             <article>
-              <p className="text-primary text-uppercase fw-semibold small mb-2">{lesson.moduleTitle}</p>
+              <p className="text-primary text-uppercase fw-semibold small mb-2">
+                <Link to={`/courses/${lesson.courseId}`} className="link-primary text-decoration-none">
+                  {lesson.courseTitle}
+                </Link>
+                <span className="text-secondary"> · {lesson.moduleTitle}</span>
+              </p>
               <h1 className="display-6 fw-bold mb-3">{lesson.title}</h1>
               <div className="mb-4">
                 <MarkdownView text={lesson.theory} />
@@ -81,7 +94,7 @@ export function LessonPage() {
                     Следующий урок
                   </Link>
                 ) : (
-                  <Link className="btn btn-outline-secondary" to="/">
+                  <Link className="btn btn-outline-secondary" to={`/courses/${lesson.courseId}`}>
                     К содержанию
                   </Link>
                 )}

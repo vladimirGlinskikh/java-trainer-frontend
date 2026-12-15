@@ -2,6 +2,82 @@ html {
   font-size: 125%;
 }
 
+body {
+  font-family: Manrope, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.navbar-brand {
+  font-family: Manrope, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.catalog-hero {
+  max-width: 42rem;
+}
+
+.course-tile {
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.course-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.08) !important;
+}
+
+.course-tile-bar {
+  height: 0.45rem;
+}
+
+.course-level {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.accent-blue .course-tile-bar,
+.course-hero.accent-blue {
+  background: linear-gradient(120deg, #1d4ed8, #38bdf8);
+}
+
+.accent-teal .course-tile-bar,
+.course-hero.accent-teal {
+  background: linear-gradient(120deg, #0f766e, #2dd4bf);
+}
+
+.accent-amber .course-tile-bar,
+.course-hero.accent-amber {
+  background: linear-gradient(120deg, #b45309, #fbbf24);
+}
+
+.accent-violet .course-tile-bar,
+.course-hero.accent-violet {
+  background: linear-gradient(120deg, #6d28d9, #c4b5fd);
+}
+
+.accent-blue .progress-bar {
+  background-color: #1d4ed8;
+}
+
+.accent-teal .progress-bar,
+.course-hero.accent-teal .progress-bar {
+  background-color: #0f766e;
+}
+
+.accent-amber .progress-bar {
+  background-color: #b45309;
+}
+
+.accent-violet .progress-bar {
+  background-color: #6d28d9;
+}
+
+.course-hero .progress {
+  background: rgba(15, 23, 42, 0.08);
+}
+
 .lesson-rail {
   position: sticky;
   top: 4.75rem;
