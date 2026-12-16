@@ -1,110 +1,115 @@
 # java-trainer-frontend
 
-Интерфейс тренажёра Java. На главной — каталог курсов. В курсе видны модули, уроки и прогресс этого курса. В уроке — разбор и задания: выбор ответа, предсказание вывода, пропуск в коде и свой класс в редакторе. Ответ уходит на сервер сразу, пояснение появляется под карточкой. Новый курс, добавленный в каталог бэкенда, появляется здесь без правки страниц.
+The Java trainer interface. The home page is the course catalog. A course shows its modules, lessons, and the progress of that course. A lesson is the explanation and the exercises: pick an answer, predict the output, fill a blank in code, or write a class in the editor. The answer goes to the server at once, and the explanation appears under the card. A new course added to the backend catalog shows up here without editing these pages.
 
-Сервер — соседнее приложение `backend`. Оно слушает порт 8080. Описание API, курса и песочницы лежит в его `README.md`.
+The server is the sibling app `backend`. It listens on port 8080. The API, the courses, and the sandbox are described in its `README.md`.
 
-## Требования
+## Requirements
 
-- Node.js `^20.19.0` или `>=22.12.0`
-- Запущенный бэкенд на `http://127.0.0.1:8080`
+- Node.js `^20.19.0` or `>=22.12.0`
+- A running backend at `http://127.0.0.1:8080`
 
-Задания с собственным кодом дополнительно требуют образ `java-trainer-runner:1` у бэкенда. Остальные три вида работают без Docker.
+Exercises where the learner writes code also need the backend image `java-trainer-runner:1`. The other three types work without Docker.
 
-## Запуск
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
 
-Vite открывает интерфейс на http://localhost:5173 и проксирует `/api` на `http://127.0.0.1:8080`. Браузер ходит только на порт интерфейса, отдельный адрес API в коде не задаётся.
+Vite opens the interface at http://localhost:5173 and proxies `/api` to `http://127.0.0.1:8080`. The browser talks only to the interface port. The code does not set a separate API address.
 
-Если бэкенд не отвечает, на содержании остаётся сообщение сервера или строка `Ошибка <код>`.
+If the backend does not answer, the outline keeps the server message or the line `Error <code>`.
 
-В шапке переключатель `RU` / `EN`. Выбор пишется в `localStorage` под ключом `trainer-locale`. Без сохранённого выбора язык берётся из браузера: английский, если язык браузера начинается с `en`, иначе русский. Запросы к API уходят с заголовком `Accept-Language`. Прогресс ученика от языка не зависит.
+The header has an `RU` / `EN` switch. The choice is stored in `localStorage` under `trainer-locale`. With no saved choice, the language comes from the browser: English when the browser language starts with `en`, otherwise Russian. API requests send `Accept-Language`. Learner progress does not depend on the language.
 
-## Скрипты
+## Scripts
 
-| Команда | Что делает |
+| Command | What it does |
 | --- | --- |
-| `npm run dev` | Сервер разработки с прокси `/api` |
-| `npm run build` | Проверка TypeScript и сборка в `dist` |
-| `npm run preview` | Раздача `dist` на порту 5173, с тем же прокси |
-| `npm run lint` | Проверка `oxlint` |
+| `npm run dev` | Development server with the `/api` proxy |
+| `npm run build` | TypeScript check and a build into `dist` |
+| `npm run preview` | Serves `dist` on port 5173, with the same proxy |
+| `npm run lint` | Runs `oxlint` |
 
-`preview` слушает все интерфейсы и разрешает любой `Host`. Так же интерфейс поднимается внутри образа приложения: контейнер сначала выполняет `npm run build`, затем `npm run preview`.
+`preview` listens on every interface and allows any `Host`. The same is how the interface starts inside the application image: the container runs `npm run build`, then `npm run preview`.
 
-## Страницы
+## Pages
 
-| Путь | Экран |
+| Path | Screen |
 | --- | --- |
-| `/` | Каталог курсов |
-| `/courses/:id` | Содержание курса |
-| `/lessons/:id` | Урок |
-| любой другой | Тот же каталог |
+| `/` | Course catalog |
+| `/courses/:id` | Course outline |
+| `/lessons/:id` | Lesson |
+| anything else | The same catalog |
 
-На каталоге в шапке только название тренажёра. Внутри курса и урока шапка показывает название этого курса и полоску: сколько заданий решено из всех в нём. Пока список курсов грузится, полоски нет.
+On the catalog the header shows only the trainer name and the language switch. Inside a course or a lesson the header shows that course’s title and a bar: how many exercises are solved out of all of them. While the course list is loading, there is no bar.
 
-### Каталог
+### Catalog
 
-Карточка берёт название, краткое описание, уровень и цвет из `GET /api/courses`. Цвет — поле `accent`: `blue`, `teal`, `amber` или `violet`. Если курс продолжает другой, на карточке есть строка «Продолжает курс …». Кнопка ведёт на содержание: «Открыть курс», «Продолжить» или «Посмотреть уроки» — по тому, сколько заданий уже решено.
+A card takes the title, the summary, the level, and the color from `GET /api/courses`. The color is the `accent` field: `blue`, `teal`, `amber`, or `violet`. If the course continues another one, the card has the line “Continues the course …”. The button opens the outline: “Open course”, “Continue”, or “Review lessons”, depending on how many exercises are already solved.
 
-### Содержание
+### Outline
 
-Крупный блок называет курс и считает решённые задания. Кнопка ведёт в первый урок, где ещё осталось задание:
+A large block names the course and counts the solved exercises. The button opens the first lesson that still has an exercise left:
 
-- при нуле решённых — текст `startLabel` с сервера, а если его нет — «Начать»;
-- если решено всё — «Открыть первый урок»;
-- иначе — «Продолжить».
+- when none are solved — the server’s `startLabel`, or “Open course” if it is missing;
+- when all are solved — “Open the first lesson”;
+- otherwise — “Continue”.
 
-Кнопка «Сбросить прогресс» видна после первого решённого задания этого курса. Браузер спрашивает подтверждение, затем интерфейс вызывает `DELETE /api/courses/{id}/progress` и снимает отметки только этого курса.
+“Reset progress” appears after the first solved exercise of this course. The browser asks for confirmation, then the interface calls `DELETE /api/courses/{id}/progress` and clears the marks of this course only.
 
-Ниже карточки модулей. У каждой — номер, краткое описание и список уроков. Зелёная отметка стоит у урока, в котором решены все задания.
+Below that are the module cards. Each one has a number, a short summary, and the lesson list. A green mark sits on a lesson whose exercises are all solved.
 
-### Урок
+### Lesson
 
-Слева липкий список уроков текущего курса, текущий выделен. Справа — название курса, модуль, заголовок, теория и карточки заданий. Внизу ссылки «Предыдущий урок» и «Следующий урок». Соседний урок берётся внутри того же курса. На последнем уроке вторая ссылка ведёт к содержанию этого курса.
+On the left is a sticky list of the current course’s lessons, with the current one highlighted. On the right are the course title, the module, the heading, the theory, and the exercise cards. At the bottom are “Previous lesson” and “Next lesson”. The neighbor is taken inside the same course. On the last lesson the second link goes back to that course’s outline.
 
-Теория, формулировки и пояснения — Markdown с таблицами и зачёркиванием GitHub Flavored Markdown. Фрагменты кода в теории рисуются тёмным блоком моноширинным шрифтом.
+Theory, prompts, and explanations are Markdown, including GitHub Flavored Markdown tables and strikethrough. Code fragments in the theory are drawn as a dark monospace block.
 
-Пока урок грузится, на странице спиннер «Открываем урок…». Неизвестный идентификатор показывает текст ошибки сервера.
+While the lesson loads, the page shows the spinner “Opening the lesson…”. An unknown id shows the server’s error text.
 
-## Задания
+Changing the language requests the lesson again, and the page opens at the top.
 
-Карточка нумеруется с единицы внутри урока. Уже решённое задание приходит с бейджем «Решено» и с пояснением. После новой верной отправки пояснение появляется здесь же, а отметка в списке уроков и счётчик в шапке обновляются сразу.
+## Exercises
 
-| Тип | Что видит ученик | Что уходит в `answer` |
+A card is numbered from one inside the lesson. An exercise that is already solved arrives with a “Solved” badge and an explanation. After a new correct submission the explanation appears in the same place, and the mark in the lesson list and the counter in the header update at once.
+
+| Type | What the learner sees | What is sent in `answer` |
 | --- | --- | --- |
-| `CHOICE` | Варианты переключателем. Строка с кодом показана моноширинно | `{ "choiceId": "b" }` |
-| `PREDICT` | Фрагмент и поле вывода. Каждая строка — как у `println` | `{ "text": "3" }` |
-| `FILL` | Строка шаблона, на месте `___` — поле ввода | `{ "blanks": ["2026"] }` |
-| `CODE` | Редактор Monaco с заготовкой и именем файла | `{ "code": "..." }` |
+| `CHOICE` | Options as a radio group. A line of code is shown in monospace | `{ "choiceId": "b" }` |
+| `PREDICT` | The fragment and an output field. Each line is as `println` prints it | `{ "text": "3" }` |
+| `FILL` | A template line, with an input where `___` was | `{ "blanks": ["2026"] }` |
+| `CODE` | A Monaco editor with the starter and the file name | `{ "code": "..." }` |
 
-Кнопка «Проверить» выключена, пока ответ пустой: не выбран вариант, поле вывода из пробелов, какой-то пропуск пуст или в редакторе нет текста. На время запроса кнопка показывает спиннер. У задания `CODE` подпись меняется на «Проверяем…».
+“Check” stays disabled while the answer is empty: no option is selected, the output field is only spaces, some blank is empty, or the editor has no text. During the request the button shows a spinner. For a `CODE` exercise the label changes to “Checking…”.
 
-В редакторе тема тёмная, язык Java, таб — четыре пробела, шрифт JetBrains Mono. «Вернуть заготовку» подставляет `starter` с сервера. Отправить решение можно кнопкой или сочетанием Ctrl+Enter (на macOS — Cmd+Enter). Под редактором напоминание: класс и сигнатуры методов остаются как в заготовке.
+The editor uses a dark theme, the Java language, a tab of four spaces, and the JetBrains Mono font. “Restore starter” puts back the `starter` from the server. A solution can be sent with the button or with Ctrl+Enter (Cmd+Enter on macOS). Under the editor a note says the class and the method signatures stay as in the starter.
 
-Верный ответ подсвечивается зелёным, неверный — красным. Текст берётся из `message`. Пояснение из `explanation` выводится под ним тем же Markdown. Ошибка сети, 400 и 503 показываются отдельным красным блоком. Для песочницы это, например, «Образ песочницы не найден» или «Песочница занята».
+A correct answer is highlighted green, a wrong one red. The text comes from `message`. The `explanation` is rendered under it with the same Markdown. A network error, a 400, and a 503 are shown in a separate red block. For the sandbox that is, for example, “Sandbox image was not found” or “The sandbox is busy”.
 
-## Прогресс
+## Progress
 
-При первом заходе браузер создаёт UUID и хранит его в `localStorage` под ключом `jt-learner`. Запросы каталога, курса, урока, прогресса и проверки отправляют этот UUID в заголовке `X-Learner-Id`.
+On the first visit the browser creates a UUID and stores it in `localStorage` under `jt-learner`. Requests for the catalog, a course, a lesson, progress, and a check send that UUID in the `X-Learner-Id` header.
 
-При старте интерфейс параллельно читает каталог и прогресс. Содержание курса подгружается при открытии страницы курса или урока. В памяти остаётся множество идентификаторов решённых заданий. Очистка данных сайта или другой браузер начинают прогресс заново: сервер помнит записи по UUID, а UUID живёт только в этом браузере.
+On startup the interface reads the catalog and the progress in parallel. A course outline is loaded when the course page or a lesson page opens. Memory keeps the set of solved exercise ids. Clearing site data, or another browser, starts progress over: the server remembers records by UUID, and the UUID lives only in this browser.
 
-## Каталог
+Changing the language requests the catalog and the outlines again. The set of solved exercises stays the same: the ids do not depend on the language.
+
+## Layout
 
 ```
 src/
-  main.tsx          точка входа, маршрутизатор и хранилище
-  App.tsx           шапка и маршруты
-  api.ts            запросы к /api
-  learner.ts        UUID в localStorage
-  store.tsx         каталог, содержание курсов, множество решённых, сброс
-  types.ts          формы ответов сервера
-  pages/            каталог, содержание и урок
-  components/       список уроков, карточки заданий, Markdown
+  main.tsx          entry point, router, and store
+  App.tsx           header and routes
+  i18n.tsx          interface strings and the RU / EN switch
+  api.ts            requests to /api
+  learner.ts        UUID in localStorage
+  store.tsx         catalog, course outlines, solved set, reset
+  types.ts          shapes of the server responses
+  pages/            catalog, outline, and lesson
+  components/       lesson list, exercise cards, Markdown
 ```
 
-Новый вид задания начинается с типа в `types.ts` и ветки в `components/Tasks.tsx`. Формулировки курсов правятся в `backend`, в каталоге `content/courses/`, а не здесь.
+A new exercise type starts with a type in `types.ts` and a branch in `components/Tasks.tsx`. Button labels and screen headings are edited in `i18n.tsx`. Course wording is edited in `backend`: Russian text in `content/courses/`, English text in `content/i18n/en/`.
