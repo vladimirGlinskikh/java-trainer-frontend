@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { t, useLocale } from "../i18n";
 import { lessonSolved, useStore } from "../store";
 
 export function SolvedMark({ done }: { done: boolean }) {
@@ -16,6 +17,7 @@ export function SolvedMark({ done }: { done: boolean }) {
 }
 
 export function Rail({ currentId, courseId }: { currentId?: string; courseId?: string }) {
+  const { locale } = useLocale();
   const { outlines, solved } = useStore();
   const course = courseId ? outlines[courseId] : undefined;
   if (!course) {
@@ -23,7 +25,7 @@ export function Rail({ currentId, courseId }: { currentId?: string; courseId?: s
   }
 
   return (
-    <nav className="card shadow-sm lesson-rail" aria-label="Уроки">
+    <nav className="card shadow-sm lesson-rail" aria-label={t(locale, "lessonsNav")}>
       <div className="card-body p-2">
         {course.modules.map((module) => (
           <section key={module.id} className="mb-2">

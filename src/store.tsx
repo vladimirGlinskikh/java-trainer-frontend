@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { fetchCatalog, fetchCourse, fetchProgress, resetCourseProgress } from "./api";
+import { t, useLocale } from "./i18n";
 import type { Course, CourseCard } from "./types";
 
 type Store = {
@@ -18,6 +19,7 @@ type Store = {
 const StoreContext = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { locale } = useLocale();
   const [catalog, setCatalog] = useState<CourseCard[] | null>(null);
   const [outlines, setOutlines] = useState<Record<string, Course>>({});
   const [solved, setSolved] = useState<Set<string>>(new Set());
@@ -25,11 +27,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [focusCourseId, setFocusCourseId] = useState<string | null>(null);
   const pending = useRef(new Map<string, Promise<void>>());
   const outlinesRef = useRef(outlines);
+  const localeRef = useRef(locale);
   outlinesRef.current = outlines;
+  localeRef.current = locale;
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchCatalog(), fetchProgress()])
+    outlinesRef.current = {};
+    pending.current.clear();
+    setOutlines({});
+    setCatalog(null);
+    setError(null);
+    Promise.all([fetchCatalog(locale), fetchProgress(locale)])
       .then(([nextCatalog, progress]) => {
         if (cancelled) {
           return;
@@ -39,13 +48,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : "Не удалось загрузить курсы");
+          setError(reason instanceof Error ? reason.message : t(locale, "coursesFailed"));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [locale]);
 
   const value = useMemo<Store>(
     () => ({
@@ -63,8 +72,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (existing) {
           return existing;
         }
-        const task = fetchCourse(courseId)
+        const requested = locale;
+        const task = fetchCourse(courseId, requested)
           .then((course) => {
+            if (localeRef.current !== requested) {
+              return;
+            }
             setOutlines((current) => ({ ...current, [course.id]: course }));
           })
           .finally(() => {
@@ -84,7 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
       },
       async resetCourse(courseId) {
-        await resetCourseProgress(courseId);
+        await resetCourseProgress(courseId, locale);
         const ids = new Set<string>();
         const card = catalog?.find((item) => item.id === courseId);
         card?.exerciseIds.forEach((id) => ids.add(id));
@@ -98,7 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
       },
     }),
-    [catalog, outlines, solved, error, focusCourseId],
+    [catalog, outlines, solved, error, focusCourseId, locale],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -107,7 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 export function useStore(): Store {
   const store = useContext(StoreContext);
   if (!store) {
-    throw new Error("Хранилище курса не подключено");
+    throw new Error(t("ru", "storeMissing"));
   }
   return store;
 }

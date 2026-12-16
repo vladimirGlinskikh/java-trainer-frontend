@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { SolvedMark } from "../components/Rail";
+import { lessonCountLabel, t, useLocale } from "../i18n";
 import { countProgress, lessonSolved, useStore } from "../store";
 import type { Course } from "../types";
 
 export function CoursePage() {
   const { courseId = "" } = useParams();
+  const { locale } = useLocale();
   const { outlines, solved, error, loadCourse, resetCourse, setFocusCourseId } = useStore();
   const course = outlines[courseId] ?? null;
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -17,9 +19,9 @@ export function CoursePage() {
       return;
     }
     void loadCourse(courseId).catch((reason: unknown) => {
-      setLoadError(reason instanceof Error ? reason.message : "Курс не загрузился");
+      setLoadError(reason instanceof Error ? reason.message : t(locale, "courseFailed"));
     });
-  }, [courseId, loadCourse, setFocusCourseId]);
+  }, [courseId, loadCourse, locale, setFocusCourseId]);
   if (error) {
     return (
       <div className="container-fluid px-3 px-lg-4 py-4">
@@ -39,7 +41,7 @@ export function CoursePage() {
       <div className="container-fluid px-3 px-lg-4 py-4">
         <div className="d-flex align-items-center gap-2 text-secondary">
           <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-          Загружаем курс…
+          {t(locale, "loadingCourse")}
         </div>
       </div>
     );
@@ -49,13 +51,13 @@ export function CoursePage() {
   const next = firstOpenLesson(course, solved);
   const percent = total === 0 ? 0 : Math.round((done / total) * 100);
   const start =
-    done === 0 ? (course.startLabel ?? "Начать") : done === total ? "Открыть первый урок" : "Продолжить";
+    done === 0 ? (course.startLabel ?? t(locale, "openCourse")) : done === total ? t(locale, "openFirstLesson") : t(locale, "continueCourse");
 
   return (
     <div className="container-fluid px-3 px-lg-4 py-4">
       <p className="mb-3">
         <Link to="/" className="link-secondary text-decoration-none">
-          ← Все курсы
+          ← {t(locale, "allCourses")}
         </Link>
       </p>
       <section className={`course-hero accent-${course.accent} p-4 p-lg-5 mb-4 rounded-4 shadow text-white`}>
@@ -64,7 +66,7 @@ export function CoursePage() {
             <p className="text-uppercase fw-semibold small opacity-75 mb-2">{course.level}</p>
             <h1 className="display-5 fw-bold mb-3">{course.title}</h1>
             <p className="lead mb-2">{course.summary}</p>
-            {course.follows && <p className="mb-4 opacity-75">Продолжает курс «{course.follows}»</p>}
+            {course.follows && <p className="mb-4 opacity-75">{t(locale, "continues", { title: course.follows })}</p>}
             {!course.follows && <div className="mb-4" />}
             <div className="d-flex flex-wrap align-items-center gap-3">
               <Link className="btn btn-light btn-lg" to={`/lessons/${next}`}>
@@ -75,12 +77,12 @@ export function CoursePage() {
                   type="button"
                   className="btn btn-outline-light"
                   onClick={() => {
-                    if (window.confirm("Сбросить прогресс этого курса в этом браузере?")) {
+                    if (window.confirm(t(locale, "resetConfirm"))) {
                       void resetCourse(course.id);
                     }
                   }}
                 >
-                  Сбросить прогресс
+                  {t(locale, "resetProgress")}
                 </button>
               )}
             </div>
@@ -91,14 +93,14 @@ export function CoursePage() {
                 {done}
                 <span className="fs-4 text-secondary"> / {total}</span>
               </div>
-              <p className="text-secondary mb-3">заданий решено</p>
+              <p className="text-secondary mb-3">{t(locale, "exercisesSolved")}</p>
               <div
                 className="progress"
                 role="progressbar"
                 aria-valuenow={done}
                 aria-valuemin={0}
                 aria-valuemax={total}
-                aria-label="Прогресс курса"
+                aria-label={t(locale, "courseProgressShort")}
                 style={{ height: 10 }}
               >
                 <div className="progress-bar" style={{ width: `${percent}%` }} />
@@ -115,11 +117,11 @@ export function CoursePage() {
             <div key={module.id} className="col-12 col-md-6 col-xl-4">
               <article className="card h-100 shadow-sm">
                 <div className="card-body">
-                  <p className="text-primary text-uppercase fw-semibold small mb-2">Модуль {index + 1}</p>
+                  <p className="text-primary text-uppercase fw-semibold small mb-2">{t(locale, "module", { n: index + 1 })}</p>
                   <h2 className="h4 card-title">{module.title}</h2>
                   <p className="card-text text-secondary">{module.summary}</p>
                   <span className="badge text-bg-light border">
-                    {solvedLessons} из {lessonCount} уроков
+                    {lessonCountLabel(locale, solvedLessons, lessonCount)}
                   </span>
                 </div>
                 <div className="list-group list-group-flush border-top">

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchLesson } from "../api";
+import { t, useLocale } from "../i18n";
 import { ExerciseCard } from "../components/Tasks";
 import { MarkdownView } from "../components/MarkdownView";
 import { Rail } from "../components/Rail";
@@ -9,6 +10,7 @@ import type { Lesson } from "../types";
 
 export function LessonPage() {
   const { id = "" } = useParams();
+  const { locale } = useLocale();
   const { markSolved, loadCourse, setFocusCourseId } = useStore();
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +23,7 @@ export function LessonPage() {
     let cancelled = false;
     setLesson(null);
     setError(null);
-    fetchLesson(id)
+    fetchLesson(id, locale)
       .then((next) => {
         if (!cancelled) {
           setLesson(next);
@@ -29,13 +31,13 @@ export function LessonPage() {
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
-          setError(reason instanceof Error ? reason.message : "Урок не загрузился");
+          setError(reason instanceof Error ? reason.message : t(locale, "lessonFailed"));
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, locale]);
 
   useEffect(() => {
     if (!lesson) {
@@ -56,7 +58,7 @@ export function LessonPage() {
           {!error && !lesson && (
             <div className="d-flex align-items-center gap-2 text-secondary">
               <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true" />
-              Открываем урок…
+              {t(locale, "loadingLesson")}
             </div>
           )}
           {lesson && (
@@ -84,18 +86,18 @@ export function LessonPage() {
               <nav className="d-flex justify-content-between gap-3 mt-4">
                 {lesson.previousLessonId ? (
                   <Link className="btn btn-outline-primary" to={`/lessons/${lesson.previousLessonId}`}>
-                    Предыдущий урок
+                    {t(locale, "previousLesson")}
                   </Link>
                 ) : (
                   <span />
                 )}
                 {lesson.nextLessonId ? (
                   <Link className="btn btn-primary" to={`/lessons/${lesson.nextLessonId}`}>
-                    Следующий урок
+                    {t(locale, "nextLesson")}
                   </Link>
                 ) : (
                   <Link className="btn btn-outline-secondary" to={`/courses/${lesson.courseId}`}>
-                    К содержанию
+                    {t(locale, "toContents")}
                   </Link>
                 )}
               </nav>
