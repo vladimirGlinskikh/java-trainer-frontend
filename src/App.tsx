@@ -45,6 +45,8 @@ export function App() {
         <Routes>
           <Route path="/" element={<CatalogPage />} />
           <Route path="/courses/:courseId" element={<CoursePage />} />
+          <Route path="/courses/:courseId/groups/:groupId" element={<CoursePage />} />
+          <Route path="/courses/:courseId/groups/:groupId/patterns/:patternId" element={<CoursePage />} />
           <Route path="/lessons/:id" element={<LessonPage />} />
           <Route path="*" element={<CatalogPage />} />
         </Routes>

@@ -54,6 +54,10 @@ const ru = {
   httpError: "Ошибка {status}",
   storeMissing: "Хранилище курса не подключено",
   lessonsNav: "Уроки",
+  groupPatterns: "{title} паттерны",
+  emptyPatterns: "В этом разделе паттернов пока нет.",
+  sectionMissing: "Такого раздела в курсе нет.",
+  startSection: "Начать",
 };
 
 const en: typeof ru = {
@@ -105,6 +109,10 @@ const en: typeof ru = {
   httpError: "Error {status}",
   storeMissing: "Course store is not connected",
   lessonsNav: "Lessons",
+  groupPatterns: "{title} patterns",
+  emptyPatterns: "This section has no patterns yet.",
+  sectionMissing: "That section is not in the course.",
+  startSection: "Start",
 };
 
 type Key = keyof typeof ru;
@@ -164,12 +172,13 @@ export function t(locale: Locale, key: Key, vars?: Record<string, string | numbe
   return text;
 }
 
-export function unit(locale: Locale, count: number, kind: "module" | "lesson" | "exercise"): string {
+export function unit(locale: Locale, count: number, kind: "module" | "lesson" | "exercise" | "pattern"): string {
   if (locale === "en") {
     const forms = {
       module: ["module", "modules"],
       lesson: ["lesson", "lessons"],
       exercise: ["exercise", "exercises"],
+      pattern: ["pattern", "patterns"],
     } as const;
     return count === 1 ? forms[kind][0] : forms[kind][1];
   }
@@ -177,6 +186,7 @@ export function unit(locale: Locale, count: number, kind: "module" | "lesson" | 
     module: ["модуль", "модуля", "модулей"],
     lesson: ["урок", "урока", "уроков"],
     exercise: ["задание", "задания", "заданий"],
+    pattern: ["паттерн", "паттерна", "паттернов"],
   } as const;
   const [one, few, many] = forms[kind];
   const mod10 = count % 10;

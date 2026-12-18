@@ -67,6 +67,28 @@ export function LessonPage() {
                 <Link to={`/courses/${lesson.courseId}`} className="link-primary text-decoration-none">
                   {lesson.courseTitle}
                 </Link>
+                {lesson.groupId && lesson.groupTitle && (
+                  <span className="text-secondary">
+                    {" · "}
+                    <Link
+                      to={`/courses/${lesson.courseId}/groups/${lesson.groupId}`}
+                      className="link-secondary text-decoration-none"
+                    >
+                      {t(locale, "groupPatterns", { title: lesson.groupTitle })}
+                    </Link>
+                  </span>
+                )}
+                {lesson.groupId && lesson.patternId && lesson.patternTitle && (
+                  <span className="text-secondary">
+                    {" · "}
+                    <Link
+                      to={`/courses/${lesson.courseId}/groups/${lesson.groupId}/patterns/${lesson.patternId}`}
+                      className="link-secondary text-decoration-none"
+                    >
+                      {lesson.patternTitle}
+                    </Link>
+                  </span>
+                )}
                 <span className="text-secondary"> · {lesson.moduleTitle}</span>
               </p>
               <h1 className="display-6 fw-bold mb-3">{lesson.title}</h1>
@@ -96,7 +118,14 @@ export function LessonPage() {
                     {t(locale, "nextLesson")}
                   </Link>
                 ) : (
-                  <Link className="btn btn-outline-secondary" to={`/courses/${lesson.courseId}`}>
+                  <Link
+                    className="btn btn-outline-secondary"
+                    to={
+                      lesson.groupId && lesson.patternId
+                        ? `/courses/${lesson.courseId}/groups/${lesson.groupId}/patterns/${lesson.patternId}`
+                        : `/courses/${lesson.courseId}`
+                    }
+                  >
                     {t(locale, "toContents")}
                   </Link>
                 )}

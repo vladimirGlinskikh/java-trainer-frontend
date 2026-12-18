@@ -31,6 +31,20 @@ export type Module = {
   lessons: LessonLink[];
 };
 
+export type Pattern = {
+  id: string;
+  title: string;
+  summary: string;
+  modules: Module[];
+};
+
+export type PatternGroup = {
+  id: string;
+  title: string;
+  summary: string;
+  patterns: Pattern[];
+};
+
 export type CourseCard = {
   id: string;
   title: string;
@@ -53,6 +67,7 @@ export type Course = {
   accent: string;
   follows?: string;
   startLabel?: string;
+  groups?: PatternGroup[];
   modules: Module[];
 };
 
@@ -62,6 +77,10 @@ export type Lesson = {
   courseTitle: string;
   moduleId: string;
   moduleTitle: string;
+  groupId?: string;
+  groupTitle?: string;
+  patternId?: string;
+  patternTitle?: string;
   title: string;
   theory: string;
   exercises: Exercise[];
